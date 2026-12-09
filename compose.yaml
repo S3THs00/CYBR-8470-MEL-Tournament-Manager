@@ -1,0 +1,50 @@
+
+# CYBR-8470 Milestone 2
+# Midwest Esports League Tournament Manager
+#
+# Docker Compose configuration for local demonstration.
+# The Docker application runs separately from local Django.
+
+services:
+  web:
+    # Build using the Dockerfile in the project root.
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # Identify this container in Docker Desktop.
+    container_name: cybr8470-mel-tournament-manager
+
+    # Use port 8001 so the existing Django server can
+    # continue using port 8000 without interference.
+    ports:
+      - "127.0.0.1:8001:8000"
+
+    # Configure Django inside the container.
+    # The secret must be supplied through the environment.
+    environment:
+      DJANGO_SECRET_KEY: "${DOCKER_DJANGO_SECRET_KEY:?Set DOCKER_DJANGO_SECRET_KEY before starting Docker}"
+      DEBUG: "False"
+      ALLOWED_HOSTS: "localhost,127.0.0.1"
+
+      # Store Docker's SQLite database in its own volume.
+      # The existing Windows db.sqlite3 is not modified.
+      DJANGO_DB_PATH: "/app/data/db.sqlite3"
+
+    # Preserve the Docker database between container restarts.
+    volumes:
+      - mel_docker_database:/app/data
+
+    # Collect static files for WhiteNoise before starting Django.
+    # Apply database migrations and then start the application.
+    command: >
+      sh -c "python manage.py collectstatic --noinput &&
+         python manage.py migrate --noinput &&
+         python manage.py runserver 0.0.0.0:8000"
+
+    # Restart the container if it stops unexpectedly.
+    restart: unless-stopped
+
+# Docker-managed storage, separate from the Windows database.
+volumes:
+  mel_docker_database:

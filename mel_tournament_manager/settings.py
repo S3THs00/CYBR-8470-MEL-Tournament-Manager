@@ -32,7 +32,7 @@ load_dotenv(BASE_DIR / ".env")
 # ============================================================
 
 # Use the existing DJANGO_SECRET_KEY variable from the local
-# .env file. GitHub Actions will provide the same variable.
+# .env file. GitHub Actions and Docker provide their own values.
 #
 # Never store an actual secret key in source control.
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
@@ -73,13 +73,15 @@ INSTALLED_APPS = [
 # SecurityMiddleware provides Django security protections.
 # CsrfViewMiddleware protects against cross-site request forgery.
 # AuthenticationMiddleware associates users with requests.
+# Serve collected static files, including Django Admin styling, in Docker.
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -122,12 +124,20 @@ WSGI_APPLICATION = "mel_tournament_manager.wsgi.application"
 # DATABASE CONFIGURATION
 # ============================================================
 
-# SQLite is used for local development and automated testing.
-# Django automatically creates a temporary database for tests.
+# Local development and GitHub Actions continue using the
+# existing db.sqlite3 database unless an override is supplied.
+#
+# Docker sets DJANGO_DB_PATH to /app/data/db.sqlite3 so its
+# database is stored in a separate persistent Docker volume.
+#
+# This avoids changing or copying the existing local database.
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": os.environ.get(
+            "DJANGO_DB_PATH",
+            str(BASE_DIR / "db.sqlite3"),
+        ),
     }
 }
 
@@ -185,6 +195,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# Directory where Django collects static files for deployment.
+# This allows Docker to serve the Django Admin CSS and JavaScript.
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # ============================================================
 # EMAIL CONFIGURATION

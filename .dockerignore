@@ -1,0 +1,44 @@
+
+# Exclude local environment variables and sensitive credentials.
+.env
+.env.*
+!.env.example
+
+# Exclude the local Python virtual environment.
+.venv/
+venv/
+
+# Exclude Python-generated files and caches.
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Exclude local SQLite databases.
+db.sqlite3
+db.sqlite3-*
+*.sqlite3-journal
+
+# Exclude Git metadata.
+.git/
+.github/
+
+# Exclude editor configuration.
+.vscode/
+.idea/
+
+# Exclude operating system files.
+.DS_Store
+Thumbs.db
+
+# Exclude local logs and temporary files.
+*.log
+*.tmp
+
+# Exclude local test and coverage reports.
+.coverage
+htmlcov/
+
+# Exclude Docker Compose files from the image.
+compose.yaml
+docker-compose.yml
