@@ -1,133 +1,213 @@
+
+"""
+CYBR-8470 Milestone 2
+Midwest Esports League Tournament Manager
+
+Django application configuration.
+
+Sensitive configuration values are loaded from environment
+variables rather than stored directly in source code.
+"""
+
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+# ============================================================
+# PROJECT PATHS AND ENVIRONMENT CONFIGURATION
+# ============================================================
+
+# Identify the root directory of the Django project.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Load local environment variables from the .env file.
+# Load environment variables from the local .env file.
+# Existing environment variables take precedence.
 load_dotenv(BASE_DIR / ".env")
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
+# ============================================================
+# SECURITY SETTINGS
+# ============================================================
 
-# Read the secret key from the environment instead of storing it in source code.
+# Use the existing DJANGO_SECRET_KEY variable from the local
+# .env file. GitHub Actions will provide the same variable.
+#
+# Never store an actual secret key in source control.
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
+# Allow DEBUG to be controlled through an environment variable.
+# Local development defaults to True when DEBUG is not specified.
+# Production and GitHub Actions should explicitly use False.
+DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Read allowed hostnames from the environment.
+# An empty value maintains the original local development setup.
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
 
-ALLOWED_HOSTS = []
 
-
-# Application definition
+# ============================================================
+# INSTALLED APPLICATIONS
+# ============================================================
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'tournaments.apps.TournamentsConfig',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "tournaments.apps.TournamentsConfig",
 ]
 
+
+# ============================================================
+# MIDDLEWARE
+# ============================================================
+
+# SecurityMiddleware provides Django security protections.
+# CsrfViewMiddleware protects against cross-site request forgery.
+# AuthenticationMiddleware associates users with requests.
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'mel_tournament_manager.urls'
+
+# ============================================================
+# URL CONFIGURATION
+# ============================================================
+
+ROOT_URLCONF = "mel_tournament_manager.urls"
+
+
+# ============================================================
+# TEMPLATE CONFIGURATION
+# ============================================================
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'mel_tournament_manager.wsgi.application'
+
+# ============================================================
+# WSGI CONFIGURATION
+# ============================================================
+
+WSGI_APPLICATION = "mel_tournament_manager.wsgi.application"
 
 
-# Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
+# ============================================================
+# DATABASE CONFIGURATION
+# ============================================================
 
+# SQLite is used for local development and automated testing.
+# Django automatically creates a temporary database for tests.
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
     }
 }
 
 
-# Password validation
-# https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
+# ============================================================
+# PASSWORD VALIDATION
+# ============================================================
 
+# Django's built-in password validators help prevent
+# weak or commonly used account passwords.
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "UserAttributeSimilarityValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "MinimumLengthValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "CommonPasswordValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "NumericPasswordValidator"
+        ),
     },
 ]
 
 
-# Internationalization
-# https://docs.djangoproject.com/en/6.1/topics/i18n/
+# ============================================================
+# INTERNATIONALIZATION
+# ============================================================
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = "UTC"
 
 USE_I18N = True
 
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.1/howto/static-files/
+# ============================================================
+# STATIC FILES
+# ============================================================
 
-STATIC_URL = 'static/'
+STATIC_URL = "static/"
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# ============================================================
+# EMAIL CONFIGURATION
+# ============================================================
 
+# During development, emails are written to the console.
+# This avoids requiring real email service credentials.
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
 
-# Redirect players to the tournament listing after logging in.
-LOGIN_REDIRECT_URL = '/tournaments/'
 
-# Redirect unauthenticated players to the login page.
-LOGIN_URL = '/accounts/login/'
+# ============================================================
+# AUTHENTICATION REDIRECTS
+# ============================================================
 
-# Redirect players to the tournament listing after logging out.
-LOGOUT_REDIRECT_URL = '/tournaments/'
+# Redirect players to the tournament list after login.
+LOGIN_REDIRECT_URL = "/tournaments/"
+
+# Send unauthenticated players to the login page.
+LOGIN_URL = "/accounts/login/"
+
+# Redirect players to the tournament list after logout.
+LOGOUT_REDIRECT_URL = "/tournaments/"

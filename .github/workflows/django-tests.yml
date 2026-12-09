@@ -1,0 +1,74 @@
+
+# ============================================================
+# CYBR-8470 MILESTONE 2
+# MIDWEST ESPORTS LEAGUE TOURNAMENT MANAGER
+# ============================================================
+#
+# This GitHub Actions workflow automatically:
+# 1. Downloads the project source code.
+# 2. Installs Python and project dependencies.
+# 3. Checks the Django configuration.
+# 4. Runs the complete automated test suite.
+#
+# The workflow runs whenever code is pushed to main
+# or a pull request targets main.
+#
+# All credentials below are temporary test-only values.
+# Production secrets must never be stored in this file.
+
+name: Django Automated Tests
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+# ============================================================
+# AUTOMATED TESTING JOB
+# ============================================================
+
+jobs:
+  django-tests:
+    name: Run Django Test Suite
+
+    # Use a GitHub-hosted Ubuntu environment.
+    runs-on: ubuntu-latest
+
+    # Temporary configuration for automated testing.
+    # These are not production credentials.
+    env:
+      DJANGO_SECRET_KEY: "ci-only-temporary-django-secret-key-not-for-production"
+      DEBUG: "False"
+      ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+
+    steps:
+
+      # STEP 1: Download the repository.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # STEP 2: Install Python.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      # STEP 3: Install dependencies from requirements.txt.
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      # STEP 4: Verify that Django settings are valid.
+      - name: Check Django configuration
+        run: python manage.py check
+
+      # STEP 5: Run the complete automated test suite.
+      # Django creates a temporary SQLite test database.
+      - name: Run automated tests
+        run: python manage.py test tournaments -v 2
