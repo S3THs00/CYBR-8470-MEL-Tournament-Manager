@@ -637,3 +637,130 @@ class RegistrationConstraintTests(TestCase):
         self.assertIsNotNone(
             registration.registered_at
         )
+
+# ============================================================
+# 7. TOURNAMENT CAPACITY AND AUTOMATIC CLOSURE TESTS
+# ============================================================
+
+class TournamentCapacityTests(TestCase):
+    """Verify confirmed-player capacity and registration availability."""
+
+    def setUp(self):
+        # A small capacity makes it easy to test the full-tournament boundary.
+        self.tournament = Tournament.objects.create(
+            name="MEL Capacity Test",
+            start_time=timezone.now() + timedelta(days=7),
+            location="Omaha, Nebraska",
+            max_players=2,
+            registration_open=True,
+        )
+        self.players = [
+            User.objects.create_user(
+                username=f"capacityplayer{number}",
+                password="SecureTestPassword8470!",
+            )
+            for number in range(1, 4)
+        ]
+
+    def create_registration(self, player, checked_in=False, payment_confirmed=False):
+        # Only a player with both flags set occupies a confirmed spot.
+        return Registration.objects.create(
+            tournament=self.tournament,
+            player=player,
+            checked_in=checked_in,
+            payment_confirmed=payment_confirmed,
+        )
+
+    def test_preregistrations_can_exceed_confirmed_capacity(self):
+        """Unconfirmed preregistrations do not use confirmed spots."""
+        for player in self.players:
+            self.create_registration(player)
+
+        self.assertEqual(self.tournament.registrations.count(), 3)
+        self.assertEqual(self.tournament.confirmed_player_count, 0)
+        self.assertFalse(self.tournament.is_full)
+        self.assertTrue(self.tournament.can_register)
+
+    def test_only_checked_in_and_paid_players_count(self):
+        """One confirmation flag alone must not occupy a spot."""
+        self.create_registration(self.players[0], checked_in=True)
+        self.create_registration(self.players[1], payment_confirmed=True)
+
+        self.assertEqual(self.tournament.confirmed_player_count, 0)
+        self.assertFalse(self.tournament.is_full)
+
+    def test_full_tournament_displays_closed_status(self):
+        """The player page labels a full tournament and hides preregistration."""
+        self.create_registration(self.players[0], True, True)
+        self.create_registration(self.players[1], True, True)
+
+        self.client.force_login(self.players[2])
+        response = self.client.get(reverse("tournament_list"))
+
+        self.assertEqual(self.tournament.confirmed_player_count, 2)
+        self.assertTrue(self.tournament.is_full)
+        self.assertFalse(self.tournament.can_register)
+        self.assertContains(response, "Tournament Full")
+        self.assertNotContains(response, "Preregister</button>", html=False)
+
+    def test_full_tournament_rejects_direct_preregistration(self):
+        """Posting directly cannot bypass a full-tournament restriction."""
+        self.create_registration(self.players[0], True, True)
+        self.create_registration(self.players[1], True, True)
+
+        self.client.force_login(self.players[2])
+        response = self.client.post(
+            reverse("register_for_tournament", args=[self.tournament.pk])
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(
+            Registration.objects.filter(
+                tournament=self.tournament, player=self.players[2]
+            ).exists()
+        )
+
+    def test_model_rejects_confirmation_over_capacity(self):
+        """Model validation rejects a third confirmed player."""
+        from django.core.exceptions import ValidationError
+
+        self.create_registration(self.players[0], True, True)
+        self.create_registration(self.players[1], True, True)
+        third_registration = self.create_registration(self.players[2])
+        third_registration.checked_in = True
+        third_registration.payment_confirmed = True
+
+        with self.assertRaises(ValidationError):
+            third_registration.save()
+
+        third_registration.refresh_from_db()
+        self.assertFalse(third_registration.checked_in)
+        self.assertFalse(third_registration.payment_confirmed)
+        self.assertEqual(self.tournament.confirmed_player_count, 2)
+
+    def test_removing_confirmation_reopens_available_spot(self):
+        """A canceled confirmation frees capacity without changing admin settings."""
+        first = self.create_registration(self.players[0], True, True)
+        self.create_registration(self.players[1], True, True)
+        self.assertTrue(self.tournament.is_full)
+
+        first.payment_confirmed = False
+        first.save()
+
+        self.assertEqual(self.tournament.confirmed_player_count, 1)
+        self.assertFalse(self.tournament.is_full)
+        self.assertTrue(self.tournament.can_register)
+
+    def test_past_tournament_rejects_preregistration(self):
+        """A past tournament closes even when registration_open is True."""
+        self.tournament.start_time = timezone.now() - timedelta(days=1)
+        self.tournament.save()
+
+        self.assertFalse(self.tournament.can_register)
+        self.client.force_login(self.players[0])
+        response = self.client.post(
+            reverse("register_for_tournament", args=[self.tournament.pk])
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Registration.objects.count(), 0)

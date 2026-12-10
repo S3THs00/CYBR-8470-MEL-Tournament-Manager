@@ -1,13 +1,9 @@
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect, render
-
-# Django's built-in form for creating user accounts.
 from django.contrib.auth.forms import UserCreationForm
-
-# Log players in automatically after creating an account.
 from django.contrib.auth import login
-
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .models import Tournament, Registration
 
@@ -18,12 +14,28 @@ def tournament_list(request):
     # Retrieve tournaments from the SQLite database.
     tournaments = Tournament.objects.order_by('start_time')
 
-    # Make the tournament data available to the HTML template.
+    # Identify tournaments the current player has preregistered for.
+    # Anonymous visitors do not have player-specific registrations.
+    registered_tournament_ids = set()
+
+    if request.user.is_authenticated:
+        registered_tournament_ids = set(
+            Registration.objects.filter(
+                player=request.user
+            ).values_list(
+                'tournament_id',
+                flat=True
+            )
+        )
+
+    # Make tournament data and registration status available to the page.
+    # Each tournament now calculates its own can_register and is_full
+    # properties using the rules defined in models.py.
     context = {
         'tournaments': tournaments,
+        'registered_tournament_ids': registered_tournament_ids,
     }
 
-    # Render the player-facing tournament listing page.
     return render(
         request,
         'tournaments/tournament_list.html',
@@ -35,16 +47,27 @@ def tournament_list(request):
 @login_required
 def register_for_tournament(request, tournament_id):
 
-    # Only accept form submissions using the POST method.
+    # Only accept form submissions using POST.
     if request.method != 'POST':
         return redirect('tournament_list')
 
-    # Find the requested tournament or return a 404 error.
+    # Retrieve the requested tournament or return a 404 error.
     tournament = get_object_or_404(Tournament, id=tournament_id)
 
-    # Prevent registration when the tournament is closed.
-    if not tournament.registration_open:
-        messages.error(request, 'Registration is closed for this tournament.')
+    # Reject registration when the tournament is full.
+    if tournament.is_full:
+        messages.error(
+            request,
+            'This tournament is full. Registration is closed.'
+        )
+        return redirect('tournament_list')
+
+    # Reject registration for past or manually closed tournaments.
+    if not tournament.can_register:
+        messages.error(
+            request,
+            'Registration is closed for this tournament.'
+        )
         return redirect('tournament_list')
 
     # Create a registration only if this player has not registered already.
@@ -53,7 +76,7 @@ def register_for_tournament(request, tournament_id):
         player=request.user
     )
 
-    # Display feedback depending on whether registration was created.
+    # Display feedback based on whether registration was created.
     if created:
         messages.success(
             request,
@@ -67,6 +90,7 @@ def register_for_tournament(request, tournament_id):
 
     # Return the player to the tournament listing.
     return redirect('tournament_list')
+
 
 # Allow new players to create a MEL Tournament Manager account.
 def signup(request):
@@ -84,7 +108,7 @@ def signup(request):
             # Automatically log in the newly registered player.
             login(request, user)
 
-            # Confirm that account creation was successful.
+            # Confirm successful account creation.
             messages.success(
                 request,
                 'Your account has been created successfully!'
@@ -94,7 +118,7 @@ def signup(request):
             return redirect('tournament_list')
 
     else:
-        # Display an empty registration form for new visitors.
+        # Display an empty signup form.
         form = UserCreationForm()
 
     # Display the signup form and any validation errors.

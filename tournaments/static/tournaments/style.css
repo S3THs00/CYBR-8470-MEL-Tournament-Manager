@@ -1,3 +1,11 @@
+
+
+/* =========================================================
+   Midwest Esports League Tournament Manager
+   Main application stylesheet
+   ========================================================= */
+
+
 /* General page styling */
 body {
     font-family: Arial, sans-serif;
@@ -7,12 +15,17 @@ body {
     line-height: 1.6;
 }
 
-/* Main page heading */
+
+/* =========================================================
+   Page header
+   ========================================================= */
+
 header {
     background-color: #172554;
     color: white;
     padding: 30px;
     text-align: center;
+    position: relative;
 }
 
 header h1 {
@@ -20,7 +33,246 @@ header h1 {
     font-size: 32px;
 }
 
-/* Main tournament content */
+
+/* =========================================================
+   Account navigation
+   ========================================================= */
+
+/* Position account controls in the upper-right corner. */
+header nav {
+    position: absolute;
+    top: 20px;
+    right: 25px;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Style navigation links as high-contrast buttons. */
+header nav a {
+    display: inline-block;
+    padding: 8px 16px;
+
+    background-color: transparent;
+    color: #ffffff;
+
+    border: 1px solid #ffffff;
+    border-radius: 6px;
+
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+
+    transition: background-color 0.2s, color 0.2s;
+}
+
+header nav a:hover {
+    background-color: #ffffff;
+    color: #172554;
+}
+
+/* Highlight the Create Account action. */
+header nav a[href*="signup"] {
+    background-color: #f5b942;
+    color: #172554;
+    border-color: #f5b942;
+}
+
+header nav a[href*="signup"]:hover {
+    background-color: #ffd166;
+    border-color: #ffd166;
+}
+
+/* Identify the logged-in player. */
+header nav span {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* Keep the logout form aligned with the navigation. */
+header nav form {
+    margin: 0;
+}
+
+/* Style logout consistently with navigation links. */
+header nav button {
+    padding: 8px 16px;
+
+    background-color: transparent;
+    color: #ffffff;
+
+    border: 1px solid #ffffff;
+    border-radius: 6px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+header nav button:hover {
+    background-color: #ffffff;
+    color: #172554;
+}
+
+/* Make keyboard navigation clearly visible. */
+header nav a:focus-visible,
+header nav button:focus-visible {
+    outline: 3px solid #f5b942;
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   Main tournament content
+   ========================================================= */
+
+main {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+/* Individual tournament cards. */
+section {
+    background-color: white;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+}
+
+section h2 {
+    color: #172554;
+    margin-top: 0;
+}
+
+
+/* =========================================================
+   Tournament registration status indicators
+   ========================================================= */
+
+/* Shared styling for all tournament status labels. */
+.registration-status {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    margin: 8px 0;
+}
+
+/* Green: The player has already preregistered. */
+.registration-status.registered {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+/* Blue: The player has not registered yet. */
+.registration-status.available {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+}
+
+/* Gray: Registration is currently closed. */
+.registration-status.closed {
+    background-color: #e5e7eb;
+    color: #374151;
+    border: 1px solid #9ca3af;
+}
+
+/* Style tournament preregistration buttons. */
+section form button {
+    background-color: #172554;
+    color: #ffffff;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* Provide visual feedback when hovering over registration. */
+section form button:hover {
+    background-color: #243b80;
+}
+
+/* Improve keyboard accessibility. */
+section form button:focus-visible {
+    outline: 3px solid #f5b942;
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   Registration policy notice
+   ========================================================= */
+
+footer {
+    background-color: #e2e8f0;
+    text-align: center;
+    padding: 20px;
+    font-size: 14px;
+}
+
+
+/* =========================================================
+   Responsive layout
+   ========================================================= */
+
+/* Move navigation below the heading on smaller screens. */
+@media (max-width: 850px) {
+
+    header nav {
+        position: static;
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+    header {
+        padding: 25px 15px;
+    }
+
+    header h1 {
+        font-size: 26px;
+    }
+
+    main {
+        padding: 15px;
+    }
+}
+
+
+/* Highlight logout when hovered over. */
+header nav button:hover {
+    background-color: #ffffff;
+    color: #172554;
+}
+
+/* Provide visible keyboard focus for accessibility. */
+header nav a:focus-visible,
+header nav button:focus-visible {
+    outline: 3px solid #f5b942;
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   Main tournament content
+   ========================================================= */
+
+/* Main content container */
 main {
     max-width: 900px;
     margin: 30px auto;
@@ -42,10 +294,46 @@ section h2 {
     margin-top: 0;
 }
 
-/* Registration policy notice */
+
+/* =========================================================
+   Registration policy notice
+   ========================================================= */
+
+/* Explain that preregistration does not guarantee a spot. */
 footer {
     background-color: #e2e8f0;
     text-align: center;
     padding: 20px;
     font-size: 14px;
+}
+
+
+/* =========================================================
+   Responsive layout
+   ========================================================= */
+
+/*
+   On smaller screens, move account navigation below the
+   page heading so controls do not overlap the title.
+*/
+@media (max-width: 850px) {
+
+    header nav {
+        position: static;
+
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+    header {
+        padding: 25px 15px;
+    }
+
+    header h1 {
+        font-size: 26px;
+    }
+
+    main {
+        padding: 15px;
+    }
 }

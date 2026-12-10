@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
@@ -12,10 +13,41 @@
 </head>
 <body>
 
-    <!-- Main heading for the tournament listing page. -->
+    <!-- Main heading and account navigation. -->
     <header>
         <h1>Midwest Esports League</h1>
         <p>Upcoming Tournaments</p>
+
+        <!-- Display navigation based on authentication status. -->
+        <nav aria-label="Account navigation">
+
+            {% if user.is_authenticated %}
+
+                <!-- Identify the currently logged-in player. -->
+                <span>Logged in as {{ user.username }}</span>
+
+                <!-- Only staff accounts can see the Admin Dashboard link. -->
+                {% if user.is_staff %}
+                    <a href="{% url 'admin:index' %}">
+                        Admin Dashboard
+                    </a>
+                {% endif %}
+
+                <!-- Django requires POST for secure logout. -->
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Log Out</button>
+                </form>
+
+            {% else %}
+
+                <!-- Allow visitors to log in or create an account. -->
+                <a href="{% url 'login' %}">Log In</a>
+                <a href="{% url 'signup' %}">Create Account</a>
+
+            {% endif %}
+
+        </nav>
     </header>
 
     <main>
@@ -27,7 +59,7 @@
             {% endfor %}
         {% endif %}
 
-        <!-- Display tournaments retrieved from the SQLite database. -->
+        <!-- Display tournaments retrieved from the database. -->
         {% for tournament in tournaments %}
 
             <section>
@@ -48,25 +80,62 @@
                     {{ tournament.max_players }}
                 </p>
 
+                <!-- Display effective registration availability.
+                     This includes manual closure, past dates,
+                     and confirmed-player capacity. -->
                 <p>
                     <strong>Registration:</strong>
-                    {% if tournament.registration_open %}
+                    {% if tournament.can_register %}
                         Open
                     {% else %}
                         Closed
                     {% endif %}
                 </p>
 
-                <!-- Allow players to preregister only when registration is open. -->
-                {% if tournament.registration_open %}
+                <!-- Explain why a tournament cannot accept new players. -->
+                {% if tournament.is_full %}
 
+                    <!-- A full tournament cannot accept more confirmed
+                         players until a spot becomes available. -->
+                    <p class="registration-status closed">
+                        Tournament Full
+                    </p>
+
+                    <!-- Preserve visibility of existing preregistrations. -->
                     {% if user.is_authenticated %}
+                        {% if tournament.id in registered_tournament_ids %}
+                            <p class="registration-status registered">
+                                &#10003; Already Preregistered
+                            </p>
+                        {% endif %}
+                    {% endif %}
 
-                        <!-- Submit registration securely using POST and CSRF protection. -->
+                {% elif user.is_authenticated %}
+
+                    {% if tournament.id in registered_tournament_ids %}
+
+                        <!-- Display the player's existing preregistration. -->
+                        <p class="registration-status registered">
+                            &#10003; Already Preregistered
+                        </p>
+
+                        <p>
+                            Your preregistration has been received.
+                            Your spot is not guaranteed until
+                            check-in and payment are confirmed.
+                        </p>
+
+                    {% elif tournament.can_register %}
+
+                        <!-- Allow registration for eligible future events. -->
+                        <p class="registration-status available">
+                            Not Registered
+                        </p>
+
+                        <!-- Use POST and CSRF protection. -->
                         <form method="post"
                               action="{% url 'register_for_tournament' tournament.id %}">
                             {% csrf_token %}
-
                             <button type="submit">
                                 Preregister
                             </button>
@@ -74,11 +143,26 @@
 
                     {% else %}
 
-                        <!-- Explain why visitors cannot register yet. -->
-                        <p>
-                            Please log in to preregister for this tournament.
+                        <!-- Registration is closed because of the date
+                             or an administrator's manual setting. -->
+                        <p class="registration-status closed">
+                            Registration Closed
                         </p>
 
+                    {% endif %}
+
+                {% else %}
+
+                    <!-- Visitors can view events without logging in. -->
+                    {% if tournament.can_register %}
+                        <p>
+                            Please <a href="{% url 'login' %}">log in</a>
+                            to preregister for this tournament.
+                        </p>
+                    {% else %}
+                        <p class="registration-status closed">
+                            Registration Closed
+                        </p>
                     {% endif %}
 
                 {% endif %}
@@ -87,13 +171,13 @@
 
         {% empty %}
 
-            <!-- Display this message if no tournaments exist. -->
+            <!-- Display a message when no tournaments are scheduled. -->
             <p>No tournaments are currently scheduled.</p>
 
         {% endfor %}
     </main>
 
-    <!-- Explain MEL's tournament registration policy. -->
+    <!-- Explain MEL's registration policy. -->
     <footer>
         <p>
             Preregistration does not guarantee a tournament spot.
